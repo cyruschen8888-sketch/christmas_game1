@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Cipher & Wordle — Giveaway Edition</title>
+  <style>
+    :root {
+      --bg-dark: #07130e;
+      --bg-card: #0e241b;
+      --gold: #f5c86b;
+      --gold-dim: #b58d3b;
+      --cream: #f8f5ec;
+      --muted: #8ea89c;
+      --red: #d94a4a;
+      --green: #2fa36b;
+      --yellow: #d9a036;
+      --tile-empty: #133125;
+      --tile-border: #255240;
+      --tile-absent: #1b2a24;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #123326 0%, var(--bg-dark) 70%);
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px 48px;
+      overflow-x: hidden;
+    }
+
+    header {
+      text-align: center;
+      max-width: 520px;
+      width: 100%;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 200, 107, 0.12);
+      border: 1px solid rgba(245, 200, 107, 0.4);
+      color: var(--gold);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .prize-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--tile-border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      max-width: 480px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    .prize-bar strong {
+      color: var(--gold);
+    }
+
+    .stock-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(47, 163, 107, 0.2);
+      color: #6ce8ac;
+      border: 1px solid rgba(47, 163, 107, 0.4);
+    }
+
+    .stock-pill.out {
+      background: rgba(217, 74, 74, 0.2);
+      color: #ff9c9c;
+      border-color: rgba(217, 74, 74, 0.4);
+    }
+
+    .clue-box {
+      max-width: 480px;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--tile-border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .clue-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    #clueCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      background: #0a1b14;
+    }
+
+    .board {
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .tile {
+      width: 54px;
+      height: 54px;
+      border: 2px solid var(--tile-border);
+      background: var(--tile-empty);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      transition: transform 0.12s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .tile.filled {
+      border-color: var(--gold-dim);
+      transform: scale(1.04);
+    }
+
+    .tile.correct {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .tile.present {
+      background: var(--yellow);
+      border-color: var(--yellow);
+      color: #111;
+    }
+
+    .tile.absent {
+      background: var(--tile-absent);
+      border-color: #263a31;
+      color: #6f857b;
+    }
+
+    .keyboard {
+      max-width: 500px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .key {
+      background: #1a3b2e;
+      color: var(--cream);
+      border: none;
+      border-radius: 6px;
+      padding: 12px 0;
+      min-width: 34px;
+      flex: 1;
+      max-width: 44px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    .key.wide {
+      flex: 1.6;
+      max-width: 72px;
+      font-size: 0.75rem;
+    }
+
+    .key:active { transform: scale(0.95); }
+    .key.correct { background: var(--green); }
+    .key.present { background: var(--yellow); color: #111; }
+    .key.absent { background: var(--tile-absent); color: #6f857b; }
+
+    .status-toast {
+      min-height: 28px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold), #d99f38);
+      color: #122119;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      margin: 4px;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--tile-border);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin: 4px;
+    }
+
+    footer {
+      margin-top: 24px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .shield-badge {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      background: rgba(14, 36, 27, 0.92);
+      border: 1px solid rgba(108, 232, 172, 0.35);
+      color: #6ce8ac;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--gold-dim);
+      border-radius: 16px;
+      max-width: 400px;
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      color: var(--gold);
+    }
+
+    .modal p {
+      margin: 6px 0 14px;
+      font-size: 0.92rem;
+      color: var(--cream);
+      line-height: 1.45;
+    }
+
+    @media (max-width: 420px) {
+      .tile { width: 46px; height: 46px; font-size: 1.25rem; }
+      .key { min-width: 28px; padding: 11px 0; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">🎄 Christmas Brain-Teaser • Infinite Trials</div>
+    <h1>Christmas Cipher &amp; Wordle</h1>
+    <p class="subtitle">Decode the hidden 5-letter festive word in 6 tries.</p>
+  </header>
+
+  <div class="prize-bar">
+    <div>Prize: <strong>Discord Nitro (1 Month)</strong></div>
+    <div id="stockPill" class="stock-pill">Stock: 1 / 1 Left</div>
+  </div>
+
+  <div class="clue-box">
+    <div class="clue-label">Encrypted Riddle Clue</div>
+    <canvas id="clueCanvas" width="460" height="74"></canvas>
+  </div>
+
+  <div id="statusToast" class="status-toast"></div>
+  <div id="board" class="board"></div>
+  <div id="keyboard" class="keyboard"></div>
+
+  <div>
+    <button id="newTrialBtn" class="btn-secondary">New Random Word</button>
+  </div>
+
+  <footer>
+    <span>Switching tabs resets the current word.</span>
+  </footer>
+
+  <div class="shield-badge">🛡️ Fair Play Shield Active</div>
+
+  <div id="resultModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="resultTitle">Victory!</h2>
+      <p id="resultMessage"></p>
+      <button id="resultActionBtn" class="btn-primary">Play Another Round</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_STOCK_KEY = 'xmas_wordle_nitro_stock_v4';
+      const SHIFT = 3;
+
+      // ASCII-only strings so btoa/atob never fail on non-Latin1 punctuation
+      const RAW_WORDS = [
+        ['SANTA', 'Jolly man in a red suit who delivers gifts by sleigh.'],
+        ['BELLS', 'They jingle loudly on Santas sleigh all through the night.'],
+        ['CAROL', 'A traditional festive song sung by choirs in December.'],
+        ['HOLLY', 'Prickly green leaves paired with bright red winter berries.'],
+        ['GIFTS', 'Wrapped surprises piled neatly beneath the glowing tree.'],
+        ['SNOWY', 'Cold winter weather that blankets the rooftops in white.'],
+        ['ANGEL', 'A shining winged figure often placed atop the tree.'],
+        ['FROST', 'Icy sparkling pattern that paints winter windowpanes.'],
+        ['MERRY', 'Cheerful word that always comes right before Christmas.'],
+        ['ELVES', 'Tiny workshop helpers crafting toys at the North Pole.'],
+        ['SCARF', 'Warm knitted wrap worn around your neck in the snow.'],
+        ['COCOA', 'Rich hot chocolate drink topped with marshmallows.']
+      ];
+
+      function encodeStr(str) {
+        const shifted = str.split('').map(c => String.fromCharCode((c.charCodeAt(0) + SHIFT) % 256)).join('');
+        return btoa(shifted);
+      }
+      function decodeStr(b64) {
+        const shifted = atob(b64);
+        return shifted.split('').map(c => String.fromCharCode((c.charCodeAt(0) - SHIFT + 256) % 256)).join('');
+      }
+
+      const WORD_BANK = RAW_WORDS.map(([w, h]) => ({ w: encodeStr(w), h: encodeStr(h) }));
+
+      let targetWord = '';
+      let targetHint = '';
+      let currentRow = 0;
+      let currentCol = 0;
+      let grid = [];
+      let keyStates = {};
+      let roundActive = false;
+      let modalOpen = false;
+      let lastIndex = -1;
+
+      const boardEl = document.getElementById('board');
+      const kbEl = document.getElementById('keyboard');
+      const statusToast = document.getElementById('statusToast');
+      const stockPill = document.getElementById('stockPill');
+      const clueCanvas = document.getElementById('clueCanvas');
+      const resultModal = document.getElementById('resultModal');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultMessage = document.getElementById('resultMessage');
+      const resultActionBtn = document.getElementById('resultActionBtn');
+
+      function getStock() {
+        try {
+          const val = localStorage.getItem(STORAGE_STOCK_KEY);
+          if (val === null) return 1;
+          const n = parseInt(val, 10);
+          return Number.isNaN(n) ? 1 : Math.max(0, Math.min(1, n));
+        } catch {
+          return 1;
+        }
+      }
+
+      function setStock(n) {
+        try {
+          localStorage.setItem(STORAGE_STOCK_KEY, String(n));
+        } catch {}
+        updateStockUI();
+      }
+
+      function updateStockUI() {
+        const s = getStock();
+        if (s > 0) {
+          stockPill.textContent = `Stock: ${s} / 1 Left`;
+          stockPill.classList.remove('out');
+        } else {
+          stockPill.textContent = 'Stock: Claimed (0 / 1)';
+          stockPill.classList.add('out');
+        }
+      }
+
+      function renderClueCanvas(text) {
+        try {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const cssWidth = clueCanvas.clientWidth || 440;
+          const cssHeight = 76;
+          clueCanvas.width = Math.max(1, Math.floor(cssWidth * dpr));
+          clueCanvas.height = Math.max(1, Math.floor(cssHeight * dpr));
+          const ctx = clueCanvas.getContext('2d');
+          if (!ctx) return;
+          ctx.scale(dpr, dpr);
+
+          ctx.fillStyle = '#0a1b14';
+          ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+          ctx.strokeStyle = 'rgba(245, 200, 107, 0.08)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 10; i++) {
+            ctx.beginPath();
+            ctx.moveTo(Math.random() * cssWidth, 0);
+            ctx.lineTo(Math.random() * cssWidth, cssHeight);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+          for (let i = 0; i < 24; i++) {
+            ctx.beginPath();
+            ctx.arc(Math.random() * cssWidth, Math.random() * cssHeight, 1 + Math.random() * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = '#f5c86b';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const words = text.split(' ');
+          const lines = [];
+          let line = '';
+          const maxWidth = cssWidth - 28;
+          for (const w of words) {
+            const test = line ? `${line} ${w}` : w;
+            if (ctx.measureText(test).width > maxWidth && line) {
+              lines.push(line);
+              line = w;
+            } else {
+              line = test;
+            }
+          }
+          if (line) lines.push(line);
+
+          const lineHeight = 20;
+          const startY = cssHeight / 2 - ((lines.length - 1) * lineHeight) / 2;
+          lines.forEach((l, idx) => {
+            const jitterY = (Math.random() - 0.5) * 1.2;
+            ctx.fillText(l, cssWidth / 2, startY + idx * lineHeight + jitterY);
+          });
+        } catch {}
+      }
+
+      function buildBoard() {
+        boardEl.innerHTML = '';
+        grid = Array.from({ length: 6 }, () => Array(5).fill(''));
+        for (let r = 0; r < 6; r++) {
+          const row = document.createElement('div');
+          row.className = 'row';
+          for (let c = 0; c < 5; c++) {
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.id = `tile-${r}-${c}`;
+            row.appendChild(tile);
+          }
+          boardEl.appendChild(row);
+        }
+      }
+
+      const KB_ROWS = [
+        ['Q','W','E','R','T','Y','U','I','O','P'],
+        ['A','S','D','F','G','H','J','K','L'],
+        ['ENTER','Z','X','C','V','B','N','M','DEL']
+      ];
+
+      function buildKeyboard() {
+        kbEl.innerHTML = '';
+        keyStates = {};
+        KB_ROWS.forEach(rowKeys => {
+          const row = document.createElement('div');
+          row.className = 'kb-row';
+          rowKeys.forEach(k => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = k;
+            btn.className = 'key' + (k === 'ENTER' || k === 'DEL' ? ' wide' : '');
+            btn.dataset.key = k;
+            btn.addEventListener('click', () => handleKey(k));
+            row.appendChild(btn);
+          });
+          kbEl.appendChild(row);
+        });
+      }
+
+      function setToast(msg) {
+        statusToast.textContent = msg;
+      }
+
+      function startNewRound(reasonMsg = '') {
+        let idx = Math.floor(Math.random() * WORD_BANK.length);
+        if (WORD_BANK.length > 1 && idx === lastIndex) {
+          idx = (idx + 1) % WORD_BANK.length;
+        }
+        lastIndex = idx;
+
+        targetWord = decodeStr(WORD_BANK[idx].w).toUpperCase();
+        targetHint = decodeStr(WORD_BANK[idx].h);
+
+        currentRow = 0;
+        currentCol = 0;
+        roundActive = true;
+        modalOpen = false;
+        resultModal.classList.remove('open');
+
+        buildBoard();
+        buildKeyboard();
+        renderClueCanvas(targetHint);
+        updateStockUI();
+        setToast(reasonMsg || 'Good luck! Unlimited trials enabled.');
+      }
+
+      function handleKey(k) {
+        if (!roundActive || modalOpen) return;
+        if (k === 'ENTER') {
+          submitGuess();
+        } else if (k === 'DEL' || k === 'BACKSPACE') {
+          if (currentCol > 0) {
+            currentCol--;
+            grid[currentRow][currentCol] = '';
+            const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+            if (tile) {
+              tile.textContent = '';
+              tile.classList.remove('filled');
+            }
+          }
+        } else if (/^[A-Z]$/.test(k)) {
+          if (currentCol < 5) {
+            grid[currentRow][currentCol] = k;
+            const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+            if (tile) {
+              tile.textContent = k;
+              tile.classList.add('filled');
+            }
+            currentCol++;
+          }
+        }
+      }
+
+      function updateKeyColor(letter, state) {
+        const rank = { absent: 1, present: 2, correct: 3 };
+        if (!keyStates[letter] || rank[state] > rank[keyStates[letter]]) {
+          keyStates[letter] = state;
+          const btn = kbEl.querySelector(`[data-key="${letter}"]`);
+          if (btn) {
+            btn.classList.remove('absent', 'present', 'correct');
+            btn.classList.add(state);
+          }
+        }
+      }
+
+      function submitGuess() {
+        if (currentCol < 5) {
+          setToast('Enter 5 letters first!');
+          return;
+        }
+        const guess = grid[currentRow].join('');
+        const targetArr = targetWord.split('');
+        const result = Array(5).fill('absent');
+        const counts = {};
+
+        for (let i = 0; i < 5; i++) {
+          counts[targetArr[i]] = (counts[targetArr[i]] || 0) + 1;
+        }
+        for (let i = 0; i < 5; i++) {
+          if (guess[i] === targetArr[i]) {
+            result[i] = 'correct';
+            counts[guess[i]]--;
+          }
+        }
+        for (let i = 0; i < 5; i++) {
+          if (result[i] === 'absent' && counts[guess[i]] > 0) {
+            result[i] = 'present';
+            counts[guess[i]]--;
+          }
+        }
+
+        for (let i = 0; i < 5; i++) {
+          const tile = document.getElementById(`tile-${currentRow}-${i}`);
+          if (tile) {
+            tile.classList.add(result[i]);
+          }
+          updateKeyColor(guess[i], result[i]);
+        }
+
+        if (guess === targetWord) {
+          roundActive = false;
+          modalOpen = true;
+          const stock = getStock();
+          if (stock > 0) {
+            setStock(stock - 1);
+            resultTitle.textContent = '🎉 You Won!';
+            resultMessage.innerHTML = `You solved <strong>${targetWord}</strong>!<br><br>Your prize:<br><strong style="color:#f5c86b; font-size:1.15rem;">Discord Nitro (1 Month)</strong><br><br>Take a screenshot of this screen and DM the host to claim.`;
+          } else {
+            resultTitle.textContent = '🎄 Great Solve!';
+            resultMessage.innerHTML = `You solved <strong>${targetWord}</strong>! However, the <strong>Discord Nitro (1 Month)</strong> prize has already been claimed (0/1 left).`;
+          }
+          resultModal.classList.add('open');
+          return;
+        }
+
+        currentRow++;
+        currentCol = 0;
+
+        if (currentRow >= 6) {
+          roundActive = false;
+          modalOpen = true;
+          resultTitle.textContent = 'So Close!';
+          resultMessage.innerHTML = `The word was <strong>${targetWord}</strong>. Since trials are infinite, try a fresh word!`;
+          resultModal.classList.add('open');
+        }
+      }
+
+      document.addEventListener('keydown', (e) => {
+        const key = e.key.toUpperCase();
+        if (
+          e.key === 'F12' ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','J','C'].includes(key)) ||
+          ((e.ctrlKey || e.metaKey) && ['U','C','X','V','S'].includes(key))
+        ) {
+          e.preventDefault();
+          setToast('Fair Play Shield: Shortcut blocked.');
+          return;
+        }
+
+        if (key === 'ENTER' || key === 'BACKSPACE' || /^[A-Z]$/.test(key)) {
+          handleKey(key);
+        }
+      });
+
+      ['copy','cut','paste','contextmenu','dragstart'].forEach(ev => {
+        document.addEventListener(ev, (e) => {
+          e.preventDefault();
+        });
+      });
+
+      function handleLeaveAttempt() {
+        if (roundActive && !modalOpen) {
+          startNewRound('Tab switch detected — dealt a new random word!');
+        }
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) handleLeaveAttempt();
+      });
+
+      document.getElementById('newTrialBtn').addEventListener('click', () => startNewRound());
+      resultActionBtn.addEventListener('click', () => startNewRound());
+
+      window.addEventListener('resize', () => {
+        if (targetHint) renderClueCanvas(targetHint);
+      });
+
+      startNewRound();
+    })();
+  </script>
+</body>
+</html>
